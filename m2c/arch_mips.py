@@ -758,6 +758,22 @@ class TailCallPattern(AsmPattern):
             and isinstance(instr.args[0], AsmGlobalSymbol)
             and not matcher.is_local_label(instr.args[0].symbol_name)
         ):
+            delay = (
+                matcher.input[matcher.index + 1]
+                if matcher.index + 1 < len(matcher.input)
+                else None
+            )
+            if isinstance(delay, Instruction) and not delay.has_delay_slot:
+                return Replacement(
+                    [
+                        delay,
+                        AsmInstruction("jal", instr.args),
+                        AsmInstruction("nop", []),
+                        AsmInstruction("jr", [Register("ra")]),
+                        AsmInstruction("nop", []),
+                    ],
+                    2,
+                )
             return Replacement(
                 [
                     AsmInstruction("jal", instr.args),
